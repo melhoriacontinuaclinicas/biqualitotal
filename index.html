@@ -548,6 +548,7 @@
                         </div>
                     </div>
                 </div>
+                <div id="mgr-states-breakdown" class="mt-5 pt-4 border-t border-white/20"></div>
             </div>
         </div>
 
@@ -599,6 +600,7 @@
                         </div>
                     </div>
                 </div>
+                <div id="nmgr-states-breakdown" class="mt-5 pt-4 border-t border-white/20"></div>
             </div>
         </div>
 
@@ -1600,6 +1602,330 @@
             applyFilters();
         }
 
+
+        const LOCAL_MANAGERS_BY_UF = {
+            mgr1: {
+                AM: 'Maria Elisa Medeiros Rodrigues',
+                PA: 'José Alves da Silva Junior',
+                MA: 'André Luiz Ruas Mendes',
+                PI: 'André Luiz Ruas Mendes',
+                PE: 'Wilma Alves Ferreira da Silva Fernandes',
+                PB: 'Jacira Monica Silva de Oliveira'
+            },
+            mgr2: {
+                CE: 'Carla Andrea Alves de Sousa (Fortaleza) • Halani Bezerra (Juazeiro)',
+                BA: 'Elisabete Conceição Pistori Leal',
+                AL: 'Zilda Caroline Tôrres Goes Santos',
+                RN: 'Juliana Mayara Silveira Santiago',
+                SE: 'Zilda Caroline Tôrres Goes Santos'
+            },
+            mgr3: {
+                MG: 'Michelle da Silva Ferreira Almas (BH) • Daniele Gonçalves (Uberlândia)',
+                RJ: 'Cintia Delfim Moreira',
+                MT: 'Daniele Gonçalves da Silva',
+                MS: 'Daniele Gonçalves da Silva'
+            },
+            mgr4: {
+                SC: 'Rodrigo Freitas Matos',
+                PR: 'Diego Silva Bacelar',
+                RS: 'Raquel Santos Spanemberg'
+            },
+            mgr5: {
+                SP: 'Isis Arnoni de Vasconcelos Bento'
+            },
+            mgr6: {
+                SP: 'Natalia Aparecida Favero Silva (SP) • Fabiola Souza Pinheiro (ABC)'
+            },
+            mgr7: {
+                GO: 'Kelly de Morais Pires Tiago',
+                DF: 'Kelly de Morais Pires Tiago'
+            },
+            mgr8: {
+                SP: 'Mariana Poli Pianelli'
+            },
+            mgr9: {
+                SP: 'Fábio Rogério da Silva • Andréa dos Santos Gustavo • Katia de Souza Coutinho'
+            }
+        };
+
+        const NURSE_LOCAL_MANAGERS_BY_UF = {
+            enf_robson: {
+                GO: 'Jaime Nogueira Souza',
+                DF: 'Jaime Nogueira Souza',
+                MS: 'Jaime Nogueira Souza • Francielly Paulina (Coord.)',
+                MT: 'Jaime Nogueira Souza',
+                RJ: 'André Luiz dos Santos Ferreira • Ana Paula Miranda (Coord.)',
+                MG: 'André Luiz dos Santos Ferreira',
+                PR: 'Robson Cristiano Zandomenighi',
+                RS: 'Robson Cristiano Zandomenighi',
+                SC: 'Robson Cristiano Zandomenighi'
+            },
+            enf_lucas: {
+                SP: 'Lucas Gabriel Okada & Nathalia Silva Baldim (Coord.: Marcela Muzete, Isabella Pinto, Mateus Novaes, Sayumi Chia)'
+            },
+            enf_gislene: {
+                CE: 'Gislene da Silva Inocêncio • Ines Gouveia & Wagner Crisóstomo (Coord.)',
+                PE: 'Gislene da Silva Inocêncio • Joelma Emilia dos Santos (Coord.)',
+                BA: 'Gislene da Silva Inocêncio',
+                AM: 'Grace Angelica Lima de Melo (Coord.)',
+                PA: 'Gislene da Silva Inocêncio',
+                RN: 'Gislene da Silva Inocêncio',
+                MA: 'Gislene da Silva Inocêncio',
+                AL: 'Gislene da Silva Inocêncio',
+                SE: 'Gislene da Silva Inocêncio',
+                PB: 'Gislene da Silva Inocêncio',
+                PI: 'Gislene da Silva Inocêncio'
+            }
+        };
+
+        function calcSubgroupStats(emps, cIdx) {
+            const total = emps.length;
+            let trained = 0;
+            let posNotas = [];
+            emps.forEach(emp => {
+                const courses = emp[9];
+                if (cIdx >= 0) {
+                    const [pre, pos] = courses[cIdx] || [null, null];
+                    const isNoTest = NO_TEST_COURSE_INDICES.includes(cIdx);
+                    if (pre !== null || pos !== null) trained++;
+                    if (!isNoTest && pos !== null) posNotas.push(pos);
+                } else {
+                    let anyPart = false;
+                    courses.forEach(([pre, pos], idx) => {
+                        const isNoTest = NO_TEST_COURSE_INDICES.includes(idx);
+                        if (pre !== null || pos !== null) anyPart = true;
+                        if (!isNoTest && pos !== null) posNotas.push(pos);
+                    });
+                    if (anyPart) trained++;
+                }
+            });
+            const adesao = total > 0 ? Math.round((trained / total) * 100) : 0;
+            const media = posNotas.length > 0 ? (posNotas.reduce((a, b) => a + b, 0) / posNotas.length).toFixed(1).replace('.', ',') : '0,0';
+            return { total, trained, adesao, media };
+        }
+
+        function toggleStateFromManagerCard(uf) {
+            const stateSel = document.getElementById('filter-state');
+            if (!stateSel) return;
+            stateSel.value = (stateSel.value === uf) ? '' : uf;
+            onStateFilterChange();
+        }
+
+        function renderManagerStatesBreakdown(mgrObj) {
+            const container = document.getElementById('mgr-states-breakdown');
+            if (!container || !mgrObj) return;
+
+            const groupVal = document.getElementById('filter-group').value;
+            const setorVal = document.getElementById('filter-setor').value;
+            const unitVal = document.getElementById('filter-unit') ? document.getElementById('filter-unit').value : '';
+            const courseVal = document.getElementById('filter-course').value;
+            const activeUf = document.getElementById('filter-state').value;
+            const cIdx = courseVal ? COURSE_NAMES.indexOf(courseVal) : -1;
+
+            // Pega todos os colaboradores do gerente (sem restringir pelo filtro de UF para manter todos os estados visíveis para clique)
+            const allMgrEmps = rawEmployees.filter(emp => {
+                if (emp[8] !== mgrObj.id) return false;
+                if (setorVal && SETOR_NAMES[emp[1]] !== setorVal) return false;
+                if (groupVal && emp[2] !== groupVal) return false;
+                if (!groupVal && emp[2] === 'Médicos') return false;
+                if (unitVal && !matchUnitFilter(emp, unitVal)) return false;
+                return true;
+            });
+
+            const localMap = LOCAL_MANAGERS_BY_UF[mgrObj.id] || {};
+            const states = mgrObj.states || [];
+
+            let cardsHtml = states.map(uf => {
+                const ufEmps = allMgrEmps.filter(e => String(e[6] || '').toUpperCase().trim() === uf);
+                const st = calcSubgroupStats(ufEmps, cIdx);
+                const localMgr = localMap[uf] || '—';
+                const isSelected = activeUf === uf;
+                const ringCls = isSelected ? 'ring-2 ring-amber-300 bg-white/20' : 'bg-white/10 hover:bg-white/15';
+                const barColor = st.adesao >= 70 ? 'bg-emerald-400' : (st.adesao >= 40 ? 'bg-amber-300' : 'bg-orange-400');
+
+                return `
+                    <div onclick="toggleStateFromManagerCard('${uf}')" title="Clique para filtrar ${uf}" class="${ringCls} cursor-pointer rounded-xl p-3.5 transition border border-white/15 flex flex-col justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-md bg-white/20 text-white font-extrabold text-xs tracking-wider">${uf}</span>
+                                    ${isSelected ? '<span class="text-[10px] font-bold text-amber-300 uppercase">Filtrado</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-sky-100/95 font-medium mt-1.5 leading-snug">
+                                    <i class="fa-solid fa-user-tie text-sky-300 mr-1"></i>${localMgr}
+                                </p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-lg font-extrabold text-emerald-300 leading-none">${st.adesao}%</p>
+                                <p class="text-[10px] text-sky-200 uppercase font-semibold mt-0.5">Adesão</p>
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all" style="width: ${st.adesao}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-sky-100 pt-1 border-t border-white/10">
+                            <span>HC: <strong class="text-white">${st.total.toLocaleString('pt-BR')}</strong></span>
+                            <span>Treinados: <strong class="text-sky-200">${st.trained.toLocaleString('pt-BR')}</strong></span>
+                            <span>Média Pós: <strong class="text-amber-300">${st.media}</strong></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Se o gestor atuar apenas em SP, exibe também o resumo das principais filiais/praças de SP
+            let spFiliaisHtml = '';
+            if (states.length === 1 && states[0] === 'SP') {
+                const filialMap = {};
+                allMgrEmps.forEach(e => {
+                    const fil = String(e[7] || 'Outros').split(' - ')[0].trim() || 'Outros';
+                    if (!filialMap[fil]) filialMap[fil] = [];
+                    filialMap[fil].push(e);
+                });
+                const topFiliais = Object.entries(filialMap).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+                if (topFiliais.length > 1) {
+                    spFiliaisHtml = `
+                        <p class="text-[11px] uppercase tracking-wider text-sky-200 font-bold mt-4 mb-2">
+                            <i class="fa-solid fa-location-dot mr-1.5"></i>Principais Praças / Filiais em SP
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${topFiliais.map(([fil, fEmps]) => {
+                                const st = calcSubgroupStats(fEmps, cIdx);
+                                return `
+                                    <div class="bg-white/10 rounded-xl p-3 border border-white/10 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-white truncate">${fil}</p>
+                                            <p class="text-[11px] text-sky-200 mt-0.5">${st.trained.toLocaleString('pt-BR')} / ${st.total.toLocaleString('pt-BR')} treinados</p>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <p class="text-sm font-extrabold text-emerald-300">${st.adesao}%</p>
+                                            <p class="text-[10px] text-amber-300 font-bold">Pós ${st.media}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+                    <p class="text-[11px] uppercase tracking-wider text-sky-200 font-bold">
+                        <i class="fa-solid fa-map-location-dot mr-1.5"></i>Detalhamento por Estado (UF) &amp; Gerente Local
+                    </p>
+                    <span class="text-[11px] text-sky-200/80">Clique em um estado para filtrar</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    ${cardsHtml}
+                </div>
+                ${spFiliaisHtml}
+            `;
+        }
+
+        function renderNurseManagerStatesBreakdown(nmgrObj) {
+            const container = document.getElementById('nmgr-states-breakdown');
+            if (!container || !nmgrObj) return;
+
+            const unitVal = document.getElementById('filter-unit') ? document.getElementById('filter-unit').value : '';
+            const courseVal = document.getElementById('filter-course').value;
+            const activeUf = document.getElementById('filter-state').value;
+            const cIdx = courseVal ? COURSE_NAMES.indexOf(courseVal) : -1;
+
+            const allNmgrEmps = rawEmployees.filter(emp => {
+                if (unitVal && !matchUnitFilter(emp, unitVal)) return false;
+                return matchNurseManager(emp, nmgrObj);
+            });
+
+            const localMap = NURSE_LOCAL_MANAGERS_BY_UF[nmgrObj.id] || {};
+            const states = nmgrObj.states || [];
+
+            let cardsHtml = states.map(uf => {
+                const ufEmps = allNmgrEmps.filter(e => String(e[6] || '').toUpperCase().trim() === uf);
+                const st = calcSubgroupStats(ufEmps, cIdx);
+                const localMgr = localMap[uf] || nmgrObj.name;
+                const isSelected = activeUf === uf;
+                const ringCls = isSelected ? 'ring-2 ring-amber-300 bg-white/20' : 'bg-white/10 hover:bg-white/15';
+                const barColor = st.adesao >= 70 ? 'bg-emerald-300' : (st.adesao >= 40 ? 'bg-amber-300' : 'bg-orange-400');
+
+                return `
+                    <div onclick="toggleStateFromManagerCard('${uf}')" title="Clique para filtrar ${uf}" class="${ringCls} cursor-pointer rounded-xl p-3.5 transition border border-white/15 flex flex-col justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-md bg-white/20 text-white font-extrabold text-xs tracking-wider">${uf}</span>
+                                    ${isSelected ? '<span class="text-[10px] font-bold text-amber-300 uppercase">Filtrado</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-emerald-100/95 font-medium mt-1.5 leading-snug">
+                                    <i class="fa-solid fa-user-nurse text-emerald-200 mr-1"></i>${localMgr}
+                                </p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-lg font-extrabold text-amber-300 leading-none">${st.adesao}%</p>
+                                <p class="text-[10px] text-emerald-200 uppercase font-semibold mt-0.5">Adesão</p>
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all" style="width: ${st.adesao}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-emerald-100 pt-1 border-t border-white/10">
+                            <span>HC: <strong class="text-white">${st.total.toLocaleString('pt-BR')}</strong></span>
+                            <span>Treinados: <strong class="text-emerald-200">${st.trained.toLocaleString('pt-BR')}</strong></span>
+                            <span>Média Pós: <strong class="text-white">${st.media}</strong></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Se for Lucas Gabriel (SP), mostra também o detalhamento por Coordenação / Praça em SP
+            let spCoordsHtml = '';
+            if (states.length === 1 && states[0] === 'SP') {
+                const coordMap = {};
+                allNmgrEmps.forEach(e => {
+                    const g1 = String(e[4] || 'Outros').trim() || 'Outros';
+                    if (!coordMap[g1]) coordMap[g1] = [];
+                    coordMap[g1].push(e);
+                });
+                const topCoords = Object.entries(coordMap).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+                if (topCoords.length > 1) {
+                    spCoordsHtml = `
+                        <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-bold mt-4 mb-2">
+                            <i class="fa-solid fa-users-gear mr-1.5"></i>Detalhamento por Coordenação Local de Enfermagem (SP)
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${topCoords.map(([coord, cEmps]) => {
+                                const st = calcSubgroupStats(cEmps, cIdx);
+                                return `
+                                    <div class="bg-white/10 rounded-xl p-3 border border-white/10 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-white truncate">${coord}</p>
+                                            <p class="text-[11px] text-emerald-200 mt-0.5">${st.trained.toLocaleString('pt-BR')} / ${st.total.toLocaleString('pt-BR')} treinados</p>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <p class="text-sm font-extrabold text-amber-300">${st.adesao}%</p>
+                                            <p class="text-[10px] text-white font-bold">Pós ${st.media}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+                    <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-bold">
+                        <i class="fa-solid fa-map-location-dot mr-1.5"></i>Detalhamento por Estado (UF) &amp; Liderança Local de Enfermagem
+                    </p>
+                    <span class="text-[11px] text-emerald-200/80">Clique em um estado para filtrar</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    ${cardsHtml}
+                </div>
+                ${spCoordsHtml}
+            `;
+        }
+
         function applyFilters() {
             const emps = getFilteredEmployees(false);
             const courseVal = document.getElementById('filter-course').value;
@@ -1620,6 +1946,7 @@
                     document.getElementById('mgr-stat-trained').innerText = st.trained.toLocaleString('pt-BR');
                     document.getElementById('mgr-stat-rate').innerText = st.adesao + '%';
                     document.getElementById('mgr-stat-pos').innerText = st.media;
+                    renderManagerStatesBreakdown(mgrObj);
                 }
             } else {
                 if (clearBtn) clearBtn.classList.add('hidden');
@@ -1640,6 +1967,7 @@
                     document.getElementById('nmgr-stat-trained').innerText = nst.trained.toLocaleString('pt-BR');
                     document.getElementById('nmgr-stat-rate').innerText = nst.adesao + '%';
                     document.getElementById('nmgr-stat-pos').innerText = nst.media;
+                    renderNurseManagerStatesBreakdown(nmgrObj);
                 }
             } else {
                 if (clearNurseBtn) clearNurseBtn.classList.add('hidden');
