@@ -346,8 +346,10 @@
                 <label class="block text-[11px] font-bold text-[#0046ad] uppercase tracking-wider mb-1 h-7 flex items-end">Status de Participação</label>
                 <select id="filter-status" onchange="applyFilters()" class="w-full bg-white/95 border border-slate-300 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
                     <option value="">Todos os Status</option>
-                    <option value="Concluído">Concluído / Participou (Pré, Pós ou Ambos)</option>
-                    <option value="Pendente">Não Participou (Pendente)</option>
+                    <option value="Concluído">Concluído 100% (Trilha Completa / Curso Feito)</option>
+                    <option value="Parcial">Em Andamento (Trilha Parcial)</option>
+                    <option value="Com Pendência">Com Pendência (Falta algum curso)</option>
+                    <option value="Pendente">Não Iniciou (0% / Pendente)</option>
                 </select>
             </div>
             <div class="flex flex-col justify-between">
@@ -356,6 +358,15 @@
                     <i class="fa-solid fa-rotate-right mr-1.5 text-[#f2511b]"></i> Limpar Filtros
                 </button>
             </div>
+        </div>
+
+        <!-- Faixa Dinâmica Explicativa da Regra de Adesão -->
+        <div id="adherence-mode-banner" class="glass-panel px-4 py-2.5 rounded-xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs border-l-4 border-[#0046ad]">
+            <div class="flex items-center gap-2 text-slate-700">
+                <i id="adherence-mode-icon" class="fa-solid fa-route text-[#0046ad] text-sm"></i>
+                <span id="adherence-mode-text"><strong>Modo Trilha Obrigatória:</strong> A adesão calcula os cursos obrigatórios concluídos sobre o total da trilha de cada público.</span>
+            </div>
+            <span id="adherence-mode-badge" class="px-2.5 py-1 rounded-full bg-blue-100 text-[#0046ad] font-extrabold text-[11px] shrink-0">Trilha Completa por Grupo</span>
         </div>
 
         <!-- ABA 1: VISÃO GERAL & INDICADORES -->
@@ -396,9 +407,9 @@
                 </div>
                 <div class="glass-card p-5 rounded-2xl shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-bold text-slate-500 uppercase">Participações em Cursos</p>
+                        <p class="text-xs font-bold text-slate-500 uppercase" id="kpi-concluded-label">Conclusão da Trilha</p>
                         <h3 id="kpi-concluded" class="text-2xl font-extrabold text-[#f2511b] mt-1">0</h3>
-                        <p class="text-xs text-slate-500 mt-1" id="kpi-slots-info">Fez Ambos, Pré ou Pós-teste</p>
+                        <p class="text-xs text-slate-600 mt-1 font-medium" id="kpi-slots-info">100%: 0 | Parcial: 0 | 0%: 0</p>
                     </div>
                     <div class="w-12 h-12 rounded-xl bg-orange-50 text-[#f2511b] flex items-center justify-center text-xl shadow-inner">
                         <i class="fa-solid fa-circle-check"></i>
@@ -607,41 +618,51 @@
         <!-- ABA 3: BASE DETALHADA DE COLABORADORES -->
         <div id="view-tabela" class="space-y-6 hidden">
             <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-slate-200/80 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div class="relative w-full sm:w-96">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
-                        </span>
-                        <input type="text" id="table-search" oninput="applyFilters()" placeholder="Buscar colaborador, cargo, curso, clínica, gestor ou UF..." class="w-full pl-9 pr-4 py-2 bg-white/95 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <div class="text-xs text-slate-600 font-bold">
-                            Exibindo <span id="table-count" class="text-[#0046ad]">0</span> registros filtrados
+                <div class="p-4 border-b border-slate-200/80 flex flex-col gap-3">
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+                        <div class="relative w-full sm:w-80">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                            </span>
+                            <input type="text" id="table-search" oninput="applyFilters()" placeholder="Buscar colaborador, cargo, clínica, gestor ou UF..." class="w-full pl-9 pr-4 py-2 bg-white/95 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
                         </div>
-                        <button type="button" onclick="exportFilteredBaseToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-lg text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Exportar Excel</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 text-xs font-bold">
+                                <button type="button" id="btn-tmode-matriz" onclick="setTableViewMode('matriz')" class="px-2.5 py-1.5 rounded-md bg-[#0046ad] text-white shadow-sm transition">
+                                    <i class="fa-solid fa-table-cells mr-1"></i>Cursos em Colunas
+                                </button>
+                                <button type="button" id="btn-tmode-trilha" onclick="setTableViewMode('trilha')" class="px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">
+                                    <i class="fa-solid fa-list-check mr-1"></i>Lista Faltantes
+                                </button>
+                                <button type="button" id="btn-tmode-curso" onclick="setTableViewMode('curso')" class="px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">
+                                    <i class="fa-solid fa-table-list mr-1"></i>Por Curso (Notas)
+                                </button>
+                            </div>
+                            <div class="text-xs text-slate-600 font-bold">
+                                <span id="table-count" class="text-[#0046ad]">0</span> reg.
+                            </div>
+                            <button type="button" onclick="exportFilteredBaseToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-lg text-xs shadow-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Exportar Excel</span>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Legenda compacta da Matriz de Cursos -->
+                    <div id="matriz-legend" class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50/90 border border-slate-200/80 rounded-lg px-3 py-1.5 text-slate-600">
+                        <div class="flex flex-wrap items-center gap-3 font-semibold">
+                            <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-[10px]"><i class="fa-solid fa-check"></i></span> Concluído</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded-full bg-rose-100 text-rose-600 inline-flex items-center justify-center text-[10px]"><i class="fa-solid fa-xmark"></i></span> Pendente (Obrigatório)</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded-full bg-slate-200/80 text-slate-500 inline-flex items-center justify-center text-[10px]"><i class="fa-regular fa-clock"></i></span> Previsto (Futuro)</span>
+                            <span class="inline-flex items-center gap-1"><span class="text-slate-400 font-bold px-1">—</span> Não obrigatório p/ o grupo</span>
+                        </div>
+                        <span class="text-[10px] text-slate-500 italic">Dica: filtre um <strong>Grupo</strong> acima para exibir apenas as colunas da trilha dele. Passe o mouse sobre o ícone para ver notas.</span>
                     </div>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto max-h-[680px] overflow-y-auto">
                     <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-100/95 text-[#0046ad] uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
-                                <th class="py-3 px-3">Colaborador</th>
-                                <th class="py-3 px-3">Setor</th>
-                                <th class="py-3 px-3">Grupo</th>
-                                <th class="py-3 px-3">Cargo</th>
-                                <th class="py-3 px-3">Gestor / Regional</th>
-                                <th class="py-3 px-3">UF / Filial</th>
-                                <th class="py-3 px-3">Curso</th>
-                                <th class="py-3 px-3 text-center">Status</th>
-                                <th class="py-3 px-3 text-center">Pré</th>
-                                <th class="py-3 px-3 text-center">Pós</th>
-                                <th class="py-3 px-3 text-center">Delta</th>
-                            </tr>
+                        <thead id="table-head" class="sticky top-0 z-20">
                         </thead>
-                        <tbody id="table-body" class="divide-y divide-slate-200/60 text-xs sm:text-sm text-slate-800 bg-white/70">
+                        <tbody id="table-body" class="divide-y divide-slate-200/60 text-xs text-slate-800 bg-white/80">
                         </tbody>
                     </table>
                 </div>
@@ -1443,38 +1464,139 @@
             });
         }
 
-        function getManagerStats(mgr) {
-            // Para os Gerentes Regionais de Clínicas, contabiliza colaboradores elegíveis (excluindo base futura de médicos sem curso quando sem filtro de médico)
-            const groupVal = document.getElementById('filter-group').value;
-            const baseEmps = getFilteredEmployees(true).filter(e => e[8] === mgr.id && (groupVal === 'Médicos' || e[2] !== 'Médicos'));
-            const courseVal = document.getElementById('filter-course').value;
-            const cIdx = courseVal ? COURSE_NAMES.indexOf(courseVal) : -1;
 
-            const totalColabs = baseEmps.length;
-            let trainedColabs = 0;
+        let tableViewMode = 'matriz'; // 'matriz' (cursos em colunas) | 'trilha' (lista compacta faltantes) | 'curso' (detalhado notas)
+        let lastFilteredTrilhaRows = [];
+
+        function getTrilhaByGroup(grupo) {
+            return TRILHAS_CONFIG.find(t => t.grupo === grupo) || null;
+        }
+
+        function getEmpTrilhaProgress(emp) {
+            const trilha = getTrilhaByGroup(emp[2]);
+            const courses = emp[9] || [];
+            if (!trilha) {
+                return { doneReq: 0, totalReq: 0, pct: 0, statusTrilha: 'Pendente', missingCourses: [], doneCourses: [] };
+            }
+            const totalReq = trilha.cursos.length;
+            let doneReq = 0;
+            const missingCourses = [];
+            const doneCourses = [];
+
+            trilha.cursos.forEach(c => {
+                if (c.courseIdx !== null) {
+                    const [p1, p2] = courses[c.courseIdx] || [null, null];
+                    if (p1 !== null || p2 !== null) {
+                        doneReq++;
+                        doneCourses.push(c.label);
+                    } else {
+                        missingCourses.push(c.label);
+                    }
+                } else {
+                    missingCourses.push(c.label + ' (previsto)');
+                }
+            });
+
+            const pct = totalReq > 0 ? +((doneReq / totalReq) * 100).toFixed(1) : 0;
+            let statusTrilha = 'Pendente';
+            if (totalReq > 0 && doneReq === totalReq) statusTrilha = 'Concluído';
+            else if (doneReq > 0) statusTrilha = 'Parcial';
+            return { doneReq, totalReq, pct, statusTrilha, missingCourses, doneCourses };
+        }
+
+        function formatPctPt(val) {
+            return Number(val || 0).toFixed(1).replace('.', ',') + '%';
+        }
+
+        function setTableViewMode(mode) {
+            tableViewMode = mode;
+            const activeCls = 'px-2.5 py-1.5 rounded-md bg-[#0046ad] text-white shadow-sm transition';
+            const idleCls = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+            const btnM = document.getElementById('btn-tmode-matriz');
+            const btnT = document.getElementById('btn-tmode-trilha');
+            const btnC = document.getElementById('btn-tmode-curso');
+            if (btnM) btnM.className = mode === 'matriz' ? activeCls : idleCls;
+            if (btnT) btnT.className = mode === 'trilha' ? activeCls : idleCls;
+            if (btnC) btnC.className = mode === 'curso' ? activeCls : idleCls;
+            const leg = document.getElementById('matriz-legend');
+            if (leg) leg.classList.toggle('hidden', mode !== 'matriz');
+            renderCurrentTableView();
+        }
+
+        function calcSubgroupStats(emps, cIdx) {
+            const total = emps.length;
+            let trained = 0;
+            let doneReqSum = 0;
+            let totalReqSum = 0;
+            let full100 = 0;
+            let partialCount = 0;
+            let zeroCount = 0;
             let posNotas = [];
 
-            baseEmps.forEach(emp => {
+            emps.forEach(emp => {
                 const courses = emp[9];
                 if (cIdx >= 0) {
                     const [pre, pos] = courses[cIdx] || [null, null];
                     const isNoTest = NO_TEST_COURSE_INDICES.includes(cIdx);
-                    if (pre !== null || pos !== null) trainedColabs++;
+                    if (pre !== null || pos !== null) {
+                        trained++;
+                        full100++;
+                    } else {
+                        zeroCount++;
+                    }
                     if (!isNoTest && pos !== null) posNotas.push(pos);
                 } else {
-                    let anyPart = false;
-                    courses.forEach(([pre, pos], idx) => {
-                        const isNoTest = NO_TEST_COURSE_INDICES.includes(idx);
-                        if (pre !== null || pos !== null) anyPart = true;
-                        if (!isNoTest && pos !== null) posNotas.push(pos);
-                    });
-                    if (anyPart) trainedColabs++;
+                    const prog = getEmpTrilhaProgress(emp);
+                    doneReqSum += prog.doneReq;
+                    totalReqSum += prog.totalReq;
+                    if (prog.statusTrilha === 'Concluído') {
+                        full100++;
+                        trained++;
+                    } else if (prog.statusTrilha === 'Parcial') {
+                        partialCount++;
+                        trained++;
+                    } else {
+                        zeroCount++;
+                    }
+                    const trilha = getTrilhaByGroup(emp[2]);
+                    if (trilha) {
+                        trilha.cursos.forEach(c => {
+                            if (c.courseIdx !== null && !NO_TEST_COURSE_INDICES.includes(c.courseIdx)) {
+                                const [, pos] = courses[c.courseIdx] || [null, null];
+                                if (pos !== null) posNotas.push(pos);
+                            }
+                        });
+                    }
                 }
             });
 
-            const adesao = totalColabs > 0 ? Math.round((trainedColabs / totalColabs) * 100) : 0;
+            const adesaoNum = cIdx >= 0
+                ? (total > 0 ? +((trained / total) * 100).toFixed(1) : 0)
+                : (totalReqSum > 0 ? +((doneReqSum / totalReqSum) * 100).toFixed(1) : 0);
+            const adesaoStr = formatPctPt(adesaoNum);
             const media = posNotas.length > 0 ? (posNotas.reduce((a, b) => a + b, 0) / posNotas.length).toFixed(1).replace('.', ',') : '0,0';
-            return { total: totalColabs, trained: trainedColabs, adesao, media };
+            return {
+                total,
+                trained,
+                doneReqSum,
+                totalReqSum,
+                full100,
+                partialCount,
+                zeroCount,
+                adesao: Math.round(adesaoNum),
+                adesaoNum,
+                adesaoStr,
+                media,
+                isCourseMode: cIdx >= 0
+            };
+        }
+
+        function getManagerStats(mgr) {
+            const groupVal = document.getElementById('filter-group').value;
+            const baseEmps = getFilteredEmployees(true).filter(e => e[8] === mgr.id && (groupVal === 'Médicos' || e[2] !== 'Médicos'));
+            const courseVal = document.getElementById('filter-course').value;
+            const cIdx = courseVal ? COURSE_NAMES.indexOf(courseVal) : -1;
+            return calcSubgroupStats(baseEmps, cIdx);
         }
 
         function getNurseManagerStats(nmgr) {
@@ -1488,37 +1610,16 @@
                 if (unitVal && !matchUnitFilter(emp, unitVal)) return false;
                 return matchNurseManager(emp, nmgr);
             });
-
-            const totalColabs = baseEmps.length;
-            let trainedColabs = 0;
-            let posNotas = [];
-
-            baseEmps.forEach(emp => {
-                const courses = emp[9];
-                if (cIdx >= 0) {
-                    const [pre, pos] = courses[cIdx] || [null, null];
-                    const isNoTest = NO_TEST_COURSE_INDICES.includes(cIdx);
-                    if (pre !== null || pos !== null) trainedColabs++;
-                    if (!isNoTest && pos !== null) posNotas.push(pos);
-                } else {
-                    let anyPart = false;
-                    courses.forEach(([pre, pos], idx) => {
-                        const isNoTest = NO_TEST_COURSE_INDICES.includes(idx);
-                        if (pre !== null || pos !== null) anyPart = true;
-                        if (!isNoTest && pos !== null) posNotas.push(pos);
-                    });
-                    if (anyPart) trainedColabs++;
-                }
-            });
-
-            const adesao = totalColabs > 0 ? Math.round((trainedColabs / totalColabs) * 100) : 0;
-            const media = posNotas.length > 0 ? (posNotas.reduce((a, b) => a + b, 0) / posNotas.length).toFixed(1).replace('.', ',') : '0,0';
-            return { total: totalColabs, trained: trainedColabs, adesao, media };
+            return calcSubgroupStats(baseEmps, cIdx);
         }
 
         function renderBadgeHTML(mgr) {
             const st = getManagerStats(mgr);
             const isSelected = activeManagerId === mgr.id;
+            const subLine = st.isCourseMode
+                ? `${st.trained.toLocaleString('pt-BR')} / ${st.total.toLocaleString('pt-BR')} colab.`
+                : `${st.doneReqSum.toLocaleString('pt-BR')} / ${st.totalReqSum.toLocaleString('pt-BR')} cursos • HC ${st.total.toLocaleString('pt-BR')}`;
+            const adhLabel = st.isCourseMode ? 'Adesão Curso' : 'Adesão Trilha';
             return `
                 <div onclick="filterByManager('${mgr.id}')" class="badge-card cursor-pointer text-center flex flex-col items-center ${isSelected ? 'active-badge' : ''}">
                     <div class="badge-clip"></div>
@@ -1527,10 +1628,10 @@
                     </div>
                     <h5 class="font-extrabold text-[#00388a] text-sm mt-2.5 leading-tight">${mgr.name}</h5>
                     <p class="text-[10px] font-bold text-slate-600 mt-0.5 leading-tight">${mgr.label || mgr.states.join(', ')}</p>
-                    <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${st.trained} / ${st.total} colab.</p>
+                    <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${subLine}</p>
                     <div class="mt-1.5 pt-1.5 border-t border-slate-300/80 w-full">
-                        <p class="text-[10px] font-extrabold text-[#0046ad] uppercase">Adesão</p>
-                        <p class="text-xl font-light text-[#00388a] leading-none my-0.5">${st.adesao}%</p>
+                        <p class="text-[10px] font-extrabold text-[#0046ad] uppercase">${adhLabel}</p>
+                        <p class="text-xl font-bold text-[#00388a] leading-none my-0.5">${st.adesaoStr}</p>
                         <p class="text-[10px] font-extrabold text-[#0046ad] uppercase mt-1">Média Pós</p>
                         <p class="text-lg font-light text-[#00388a] leading-none">${st.media}</p>
                     </div>
@@ -1541,6 +1642,10 @@
         function renderNurseBadgeHTML(nmgr) {
             const st = getNurseManagerStats(nmgr);
             const isSelected = activeNurseManagerId === nmgr.id;
+            const subLine = st.isCourseMode
+                ? `${st.trained.toLocaleString('pt-BR')} / ${st.total.toLocaleString('pt-BR')} colab. enfermagem`
+                : `${st.doneReqSum.toLocaleString('pt-BR')} / ${st.totalReqSum.toLocaleString('pt-BR')} cursos • HC ${st.total.toLocaleString('pt-BR')} enf.`;
+            const adhLabel = st.isCourseMode ? 'Adesão Curso' : 'Adesão Trilha';
             return `
                 <div onclick="filterByNurseManager('${nmgr.id}')" class="badge-card cursor-pointer text-center flex flex-col items-center p-5 ${isSelected ? 'active-badge' : ''}">
                     <div class="badge-clip"></div>
@@ -1550,11 +1655,11 @@
                     <h5 class="font-extrabold text-[#00388a] text-sm mt-2.5 leading-tight">${nmgr.name}</h5>
                     <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold mt-1">${nmgr.role}</span>
                     <p class="text-[11px] font-bold text-slate-600 mt-1.5 leading-tight">${nmgr.label}</p>
-                    <p class="text-xs text-slate-700 font-bold mt-1">${st.trained} / ${st.total} colab. enfermagem</p>
+                    <p class="text-xs text-slate-700 font-bold mt-1">${subLine}</p>
                     <div class="mt-2 pt-2 border-t border-slate-300/80 w-full grid grid-cols-2 gap-2">
                         <div>
-                            <p class="text-[10px] font-extrabold text-[#0046ad] uppercase">Adesão</p>
-                            <p class="text-xl font-light text-[#00388a] leading-none my-0.5">${st.adesao}%</p>
+                            <p class="text-[10px] font-extrabold text-[#0046ad] uppercase">${adhLabel}</p>
+                            <p class="text-xl font-bold text-[#00388a] leading-none my-0.5">${st.adesaoStr}</p>
                         </div>
                         <div>
                             <p class="text-[10px] font-extrabold text-[#0046ad] uppercase">Média Pós</p>
@@ -1678,32 +1783,6 @@
             }
         };
 
-        function calcSubgroupStats(emps, cIdx) {
-            const total = emps.length;
-            let trained = 0;
-            let posNotas = [];
-            emps.forEach(emp => {
-                const courses = emp[9];
-                if (cIdx >= 0) {
-                    const [pre, pos] = courses[cIdx] || [null, null];
-                    const isNoTest = NO_TEST_COURSE_INDICES.includes(cIdx);
-                    if (pre !== null || pos !== null) trained++;
-                    if (!isNoTest && pos !== null) posNotas.push(pos);
-                } else {
-                    let anyPart = false;
-                    courses.forEach(([pre, pos], idx) => {
-                        const isNoTest = NO_TEST_COURSE_INDICES.includes(idx);
-                        if (pre !== null || pos !== null) anyPart = true;
-                        if (!isNoTest && pos !== null) posNotas.push(pos);
-                    });
-                    if (anyPart) trained++;
-                }
-            });
-            const adesao = total > 0 ? Math.round((trained / total) * 100) : 0;
-            const media = posNotas.length > 0 ? (posNotas.reduce((a, b) => a + b, 0) / posNotas.length).toFixed(1).replace('.', ',') : '0,0';
-            return { total, trained, adesao, media };
-        }
-
         function toggleStateFromManagerCard(uf) {
             const stateSel = document.getElementById('filter-state');
             if (!stateSel) return;
@@ -1756,16 +1835,16 @@
                                 </p>
                             </div>
                             <div class="text-right shrink-0">
-                                <p class="text-lg font-extrabold text-emerald-300 leading-none">${st.adesao}%</p>
-                                <p class="text-[10px] text-sky-200 uppercase font-semibold mt-0.5">Adesão</p>
+                                <p class="text-lg font-extrabold text-emerald-300 leading-none">${st.adesaoStr}</p>
+                                <p class="text-[10px] text-sky-200 uppercase font-semibold mt-0.5">${st.isCourseMode ? 'Adesão Curso' : 'Adesão Trilha'}</p>
                             </div>
                         </div>
                         <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
-                            <div class="${barColor} h-full rounded-full transition-all" style="width: ${st.adesao}%"></div>
+                            <div class="${barColor} h-full rounded-full transition-all" style="width: ${st.adesaoNum}%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-sky-100 pt-1 border-t border-white/10">
                             <span>HC: <strong class="text-white">${st.total.toLocaleString('pt-BR')}</strong></span>
-                            <span>Treinados: <strong class="text-sky-200">${st.trained.toLocaleString('pt-BR')}</strong></span>
+                            <span>${st.isCourseMode ? 'Concluídos' : 'Cursos'}: <strong class="text-sky-200">${st.isCourseMode ? st.trained.toLocaleString('pt-BR') : st.doneReqSum.toLocaleString('pt-BR') + '/' + st.totalReqSum.toLocaleString('pt-BR')}</strong></span>
                             <span>Média Pós: <strong class="text-amber-300">${st.media}</strong></span>
                         </div>
                     </div>
@@ -1797,7 +1876,7 @@
                                             <p class="text-[11px] text-sky-200 mt-0.5">${st.trained.toLocaleString('pt-BR')} / ${st.total.toLocaleString('pt-BR')} treinados</p>
                                         </div>
                                         <div class="text-right shrink-0">
-                                            <p class="text-sm font-extrabold text-emerald-300">${st.adesao}%</p>
+                                            <p class="text-sm font-extrabold text-emerald-300">${st.adesaoStr}</p>
                                             <p class="text-[10px] text-amber-300 font-bold">Pós ${st.media}</p>
                                         </div>
                                     </div>
@@ -1860,16 +1939,16 @@
                                 </p>
                             </div>
                             <div class="text-right shrink-0">
-                                <p class="text-lg font-extrabold text-amber-300 leading-none">${st.adesao}%</p>
-                                <p class="text-[10px] text-emerald-200 uppercase font-semibold mt-0.5">Adesão</p>
+                                <p class="text-lg font-extrabold text-amber-300 leading-none">${st.adesaoStr}</p>
+                                <p class="text-[10px] text-emerald-200 uppercase font-semibold mt-0.5">${st.isCourseMode ? 'Adesão Curso' : 'Adesão Trilha'}</p>
                             </div>
                         </div>
                         <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
-                            <div class="${barColor} h-full rounded-full transition-all" style="width: ${st.adesao}%"></div>
+                            <div class="${barColor} h-full rounded-full transition-all" style="width: ${st.adesaoNum}%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-emerald-100 pt-1 border-t border-white/10">
                             <span>HC: <strong class="text-white">${st.total.toLocaleString('pt-BR')}</strong></span>
-                            <span>Treinados: <strong class="text-emerald-200">${st.trained.toLocaleString('pt-BR')}</strong></span>
+                            <span>${st.isCourseMode ? 'Concluídos' : 'Cursos'}: <strong class="text-emerald-200">${st.isCourseMode ? st.trained.toLocaleString('pt-BR') : st.doneReqSum.toLocaleString('pt-BR') + '/' + st.totalReqSum.toLocaleString('pt-BR')}</strong></span>
                             <span>Média Pós: <strong class="text-white">${st.media}</strong></span>
                         </div>
                     </div>
@@ -1901,7 +1980,7 @@
                                             <p class="text-[11px] text-emerald-200 mt-0.5">${st.trained.toLocaleString('pt-BR')} / ${st.total.toLocaleString('pt-BR')} treinados</p>
                                         </div>
                                         <div class="text-right shrink-0">
-                                            <p class="text-sm font-extrabold text-amber-300">${st.adesao}%</p>
+                                            <p class="text-sm font-extrabold text-amber-300">${st.adesaoStr}</p>
                                             <p class="text-[10px] text-white font-bold">Pós ${st.media}</p>
                                         </div>
                                     </div>
@@ -1943,8 +2022,8 @@
                     document.getElementById('mgr-stat-name').innerText = mgrObj.name;
                     document.getElementById('mgr-stat-details').innerText = `Regional: ${mgrObj.label}`;
                     document.getElementById('mgr-stat-team').innerText = st.total.toLocaleString('pt-BR');
-                    document.getElementById('mgr-stat-trained').innerText = st.trained.toLocaleString('pt-BR');
-                    document.getElementById('mgr-stat-rate').innerText = st.adesao + '%';
+                    document.getElementById('mgr-stat-trained').innerText = st.isCourseMode ? st.trained.toLocaleString('pt-BR') : `${st.doneReqSum.toLocaleString('pt-BR')} / ${st.totalReqSum.toLocaleString('pt-BR')}`;
+                    document.getElementById('mgr-stat-rate').innerText = st.adesaoStr;
                     document.getElementById('mgr-stat-pos').innerText = st.media;
                     renderManagerStatesBreakdown(mgrObj);
                 }
@@ -1964,8 +2043,8 @@
                     document.getElementById('nmgr-stat-name').innerText = nmgrObj.name;
                     document.getElementById('nmgr-stat-details').innerText = `${nmgrObj.label} • Coord.: ${nmgrObj.coordinators}`;
                     document.getElementById('nmgr-stat-team').innerText = nst.total.toLocaleString('pt-BR');
-                    document.getElementById('nmgr-stat-trained').innerText = nst.trained.toLocaleString('pt-BR');
-                    document.getElementById('nmgr-stat-rate').innerText = nst.adesao + '%';
+                    document.getElementById('nmgr-stat-trained').innerText = nst.isCourseMode ? nst.trained.toLocaleString('pt-BR') : `${nst.doneReqSum.toLocaleString('pt-BR')} / ${nst.totalReqSum.toLocaleString('pt-BR')}`;
+                    document.getElementById('nmgr-stat-rate').innerText = nst.adesaoStr;
                     document.getElementById('nmgr-stat-pos').innerText = nst.media;
                     renderNurseManagerStatesBreakdown(nmgrObj);
                 }
@@ -1994,8 +2073,34 @@
         }
 
         function updateDashboardAndTable(emps, cIdx, statusVal) {
+            // Atualiza faixa explicativa do modo de adesão
+            const bannerEl = document.getElementById('adherence-mode-banner');
+            const bannerText = document.getElementById('adherence-mode-text');
+            const bannerBadge = document.getElementById('adherence-mode-badge');
+            const bannerIcon = document.getElementById('adherence-mode-icon');
+            if (bannerEl && bannerText && bannerBadge) {
+                if (cIdx >= 0) {
+                    bannerEl.className = 'glass-panel px-4 py-2.5 rounded-xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs border-l-4 border-[#f2511b]';
+                    bannerIcon.className = 'fa-solid fa-bullseye text-[#f2511b] text-sm';
+                    bannerText.innerHTML = `<strong>Modo Curso Individual (${COURSE_NAMES[cIdx]}):</strong> A adesão mede quantos colaboradores elegíveis concluíram este curso específico.`;
+                    bannerBadge.className = 'px-2.5 py-1 rounded-full bg-orange-100 text-[#d94111] font-extrabold text-[11px] shrink-0';
+                    bannerBadge.innerText = 'Adesão por Curso';
+                } else {
+                    bannerEl.className = 'glass-panel px-4 py-2.5 rounded-xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs border-l-4 border-[#0046ad]';
+                    bannerIcon.className = 'fa-solid fa-route text-[#0046ad] text-sm';
+                    bannerText.innerHTML = `<strong>Modo Trilha Obrigatória Completa:</strong> A adesão calcula os cursos obrigatórios concluídos ÷ total obrigatório da trilha de cada grupo (Recepção 9, Gestão 11, Enfermagem 9, ASG 6, Médicos 3). Selecione um curso no filtro para ver a adesão individual.`;
+                    bannerBadge.className = 'px-2.5 py-1 rounded-full bg-blue-100 text-[#0046ad] font-extrabold text-[11px] shrink-0';
+                    bannerBadge.innerText = 'Trilha Obrigatória por Grupo';
+                }
+            }
+
             let totalColabs = 0;
             let trainedColabs = 0;
+            let full100Colabs = 0;
+            let partialColabs = 0;
+            let zeroColabs = 0;
+            let doneReqSum = 0;
+            let totalReqSum = 0;
             let totalParticipations = 0;
             let preNotas = [];
             let posNotas = [];
@@ -2007,6 +2112,7 @@
             const courseStats = COURSE_NAMES.map(() => ({ part: 0, pre: [], pos: [] }));
             const ufStats = {};
             const tableRows = [];
+            const trilhaRows = [];
             const searchVal = (document.getElementById('table-search').value || '').trim().toLowerCase();
             const groupVal = document.getElementById('filter-group').value;
 
@@ -2014,23 +2120,71 @@
                 const [nome, sIdx, grupo, cargo, g1, g2, uf, filial, mgrId, courses] = emp;
                 const setor = sIdx === 0 ? 'Clínicas Médicas' : 'Enfermagem';
 
-                let empParticipatedInSelection = false;
+                let empStatus = 'Pendente';
+                let prog = null;
                 if (cIdx >= 0) {
                     const [p1, p2] = courses[cIdx] || [null, null];
-                    empParticipatedInSelection = (p1 !== null || p2 !== null);
+                    empStatus = (p1 !== null || p2 !== null) ? 'Concluído' : 'Pendente';
                 } else {
-                    empParticipatedInSelection = courses.some(([p1, p2]) => p1 !== null || p2 !== null);
+                    prog = getEmpTrilhaProgress(emp);
+                    empStatus = prog.statusTrilha; // 'Concluído' | 'Parcial' | 'Pendente'
                 }
 
-                if (statusVal === 'Concluído' && !empParticipatedInSelection) return;
-                if (statusVal === 'Pendente' && empParticipatedInSelection) return;
+                if (statusVal === 'Concluído' && empStatus !== 'Concluído') return;
+                if (statusVal === 'Parcial' && empStatus !== 'Parcial') return;
+                if (statusVal === 'Pendente' && empStatus !== 'Pendente') return;
+                if (statusVal === 'Com Pendência' && empStatus === 'Concluído') return;
 
                 totalColabs++;
-                if (empParticipatedInSelection) trainedColabs++;
+                if (cIdx >= 0) {
+                    if (empStatus === 'Concluído') {
+                        trainedColabs++;
+                        full100Colabs++;
+                    } else {
+                        zeroColabs++;
+                    }
+                } else {
+                    doneReqSum += prog.doneReq;
+                    totalReqSum += prog.totalReq;
+                    if (empStatus === 'Concluído') {
+                        full100Colabs++;
+                        trainedColabs++;
+                    } else if (empStatus === 'Parcial') {
+                        partialColabs++;
+                        trainedColabs++;
+                    } else {
+                        zeroColabs++;
+                    }
+                }
 
-                if (!ufStats[uf]) ufStats[uf] = { trained: 0, pending: 0 };
-                if (empParticipatedInSelection) ufStats[uf].trained++;
+                if (!ufStats[uf]) ufStats[uf] = { full: 0, partial: 0, pending: 0 };
+                if (empStatus === 'Concluído') ufStats[uf].full++;
+                else if (empStatus === 'Parcial') ufStats[uf].partial++;
                 else ufStats[uf].pending++;
+
+                // Linha resumo da trilha por colaborador (para aba Base Detalhada e Excel)
+                const empProg = prog || getEmpTrilhaProgress(emp);
+                const missingStr = empProg.missingCourses.length > 0 ? empProg.missingCourses.join(', ') : 'Nenhum (Trilha 100%)';
+                if (!searchVal ||
+                    nome.toLowerCase().includes(searchVal) ||
+                    cargo.toLowerCase().includes(searchVal) ||
+                    g1.toLowerCase().includes(searchVal) ||
+                    g2.toLowerCase().includes(searchVal) ||
+                    uf.toLowerCase().includes(searchVal) ||
+                    filial.toLowerCase().includes(searchVal) ||
+                    grupo.toLowerCase().includes(searchVal) ||
+                    missingStr.toLowerCase().includes(searchVal)) {
+                    trilhaRows.push({
+                        nome, setor, grupo, cargo, gerente: g1, gestor2: g2, uf, filial,
+                        doneReq: empProg.doneReq,
+                        totalReq: empProg.totalReq,
+                        pct: empProg.pct,
+                        statusTrilha: empProg.statusTrilha,
+                        doneCourses: empProg.doneCourses,
+                        missingCourses: empProg.missingCourses,
+                        courses: courses
+                    });
+                }
 
                 const indicesToScan = cIdx >= 0 ? [cIdx] : COURSE_NAMES.map((_, idx) => idx);
                 indicesToScan.forEach(i => {
@@ -2039,7 +2193,10 @@
                     const isConc = (p1 !== null || p2 !== null);
                     const rowStatus = isConc ? 'Concluído' : 'Pendente';
 
-                    if (statusVal && rowStatus !== statusVal) return;
+                    if (cIdx >= 0 && statusVal) {
+                        if (statusVal === 'Concluído' && rowStatus !== 'Concluído') return;
+                        if ((statusVal === 'Pendente' || statusVal === 'Com Pendência') && rowStatus !== 'Pendente') return;
+                    }
 
                     if (isConc) {
                         totalParticipations++;
@@ -2058,9 +2215,8 @@
                         }
                     }
 
-                    // Se for Médico sem curso filtrado, exibe uma linha de cadastro na Base Detalhada quando filtrado por Médicos ou busca
-                    if (cIdx >= 0 || statusVal === 'Pendente' || isConc || searchVal.length > 0 || (grupo === 'Médicos' && groupVal === 'Médicos' && i === 0)) {
-                        const cName = (grupo === 'Médicos' && !isConc && cIdx === -1) ? 'Trilha Médica (Onboarding / Ética / NSP)' : COURSE_NAMES[i];
+                    if (cIdx >= 0 || isConc || (groupVal === 'Médicos' && i === 12)) {
+                        const cName = (i === 12 && grupo === 'Médicos') ? 'Onboarding Médico (Ética / NSP)' : COURSE_NAMES[i];
                         if (!searchVal ||
                             nome.toLowerCase().includes(searchVal) ||
                             cargo.toLowerCase().includes(searchVal) ||
@@ -2081,23 +2237,40 @@
                 });
             });
 
-            const pctAdesao = totalColabs > 0 ? Math.round((trainedColabs / totalColabs) * 100) : 0;
+            const pctAdesaoNum = cIdx >= 0
+                ? (totalColabs > 0 ? +((trainedColabs / totalColabs) * 100).toFixed(1) : 0)
+                : (totalReqSum > 0 ? +((doneReqSum / totalReqSum) * 100).toFixed(1) : 0);
             const mediaPreNum = preNotas.length > 0 ? (preNotas.reduce((a, b) => a + b, 0) / preNotas.length) : 0;
             const mediaPosNum = posNotas.length > 0 ? (posNotas.reduce((a, b) => a + b, 0) / posNotas.length) : 0;
             const evol = mediaPreNum > 0 ? Math.round(((mediaPosNum - mediaPreNum) / mediaPreNum) * 100) : 0;
 
             document.getElementById('kpi-total').innerText = totalColabs.toLocaleString('pt-BR');
-            document.getElementById('kpi-colabs-trained').innerText = trainedColabs.toLocaleString('pt-BR');
-            document.getElementById('kpi-completed-pct').innerText = pctAdesao + '%';
+            document.getElementById('kpi-completed-pct').innerText = formatPctPt(pctAdesaoNum);
+            if (cIdx >= 0) {
+                document.getElementById('kpi-colabs-label').innerText = 'Elegíveis no Curso';
+                document.getElementById('kpi-colabs-trained').innerText = `${trainedColabs.toLocaleString('pt-BR')} concluíram`;
+                document.getElementById('kpi-concluded-label').innerText = 'Concluídos no Curso';
+                document.getElementById('kpi-concluded').innerText = trainedColabs.toLocaleString('pt-BR');
+                document.getElementById('kpi-slots-info').innerText = `Faltam ${(totalColabs - trainedColabs).toLocaleString('pt-BR')} colaboradores`;
+            } else {
+                document.getElementById('kpi-colabs-label').innerText = 'Headcount / Adesão Trilha';
+                document.getElementById('kpi-colabs-trained').innerText = `${doneReqSum.toLocaleString('pt-BR')}/${totalReqSum.toLocaleString('pt-BR')} cursos`;
+                document.getElementById('kpi-concluded-label').innerText = 'Cursos Obrig. Concluídos';
+                document.getElementById('kpi-concluded').innerText = `${doneReqSum.toLocaleString('pt-BR')} / ${totalReqSum.toLocaleString('pt-BR')}`;
+                document.getElementById('kpi-slots-info').innerText = `100%: ${full100Colabs.toLocaleString('pt-BR')} | Parcial: ${partialColabs.toLocaleString('pt-BR')} | 0%: ${zeroColabs.toLocaleString('pt-BR')}`;
+            }
+
             document.getElementById('kpi-pre').innerText = mediaPreNum.toFixed(1).replace('.', ',');
             document.getElementById('kpi-pre-count').innerText = preNotas.length.toLocaleString('pt-BR');
             document.getElementById('kpi-pos').innerText = mediaPosNum.toFixed(1).replace('.', ',');
             document.getElementById('kpi-evolution').innerHTML = `${evol >= 0 ? '+' + evol : evol}% evolução (<span id="kpi-pos-count">${posNotas.length.toLocaleString('pt-BR')}</span> av.)`;
-            document.getElementById('kpi-concluded').innerText = totalParticipations.toLocaleString('pt-BR');
 
-            renderCharts(groupsList, groupStats, courseStats, ufStats);
+            lastFilteredTableRows = tableRows;
+            lastFilteredTrilhaRows = trilhaRows;
+
+            renderCharts(groupsList, groupStats, courseStats, ufStats, cIdx >= 0);
             renderTrilhasTab();
-            renderTableRows(tableRows);
+            renderCurrentTableView();
         }
 
         const COURSE_TARGET_GROUPS = {
@@ -2170,13 +2343,14 @@
                 id: 'trilha-asg',
                 grupo: 'ASG',
                 tituloVertical: 'TRILHA OBRIGATÓRIA DE ASG',
-                subtitulo: 'Público-Alvo: Auxiliar de Serviços Gerais (Somente Módulos Específicos 01 a 05)',
+                subtitulo: 'Público-Alvo: Auxiliar de Serviços Gerais (Módulos Específicos 01 a 06)',
                 cursos: [
                     { label: 'TREINAMENTO ASG - MÓDULO 01', courseIdx: 7 },
                     { label: 'TREINAMENTO ASG - MÓDULO 02', courseIdx: 8 },
                     { label: 'TREINAMENTO ASG - MÓDULO 03', courseIdx: 9 },
                     { label: 'TREINAMENTO ASG - MÓDULO 04', courseIdx: 10 },
-                    { label: 'TREINAMENTO ASG - MÓDULO 05', courseIdx: 11 }
+                    { label: 'TREINAMENTO ASG - MÓDULO 05', courseIdx: 11 },
+                    { label: 'TREINAMENTO ASG - MÓDULO 06', courseIdx: null }
                 ]
             },
             {
@@ -2297,15 +2471,29 @@
                         `;
                     }).join('');
 
+                    const trilhaSt = calcSubgroupStats(groupEmps, -1);
                     return `
                         <div class="trilha-card p-2 sm:p-2.5 ${isGroupHighlighted ? 'ring-3 ring-[#0046ad]' : ''}">
                             <div class="trilha-spine py-2">
                                 <span>${trilha.tituloVertical}</span>
                             </div>
                             <div class="flex-1 pl-2.5 pr-1.5 py-1.5 flex flex-col justify-start space-y-2 min-w-0">
-                                <div class="bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 mb-0.5">
-                                    <span class="text-[11px] font-bold text-slate-700 leading-tight" title="${trilha.subtitulo}">${trilha.subtitulo}</span>
-                                    <span class="text-[11px] font-extrabold text-[#0046ad] bg-blue-50 px-2 py-0.5 rounded-lg shrink-0 border border-blue-100">${totalGroup.toLocaleString('pt-BR')} ${trilha.grupo === 'Médicos' ? 'médicos únicos' : 'colab.'}</span>
+                                <div class="bg-white/95 px-3 py-2 rounded-xl border border-slate-200 shadow-sm space-y-1.5 mb-0.5">
+                                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5">
+                                        <span class="text-[11px] font-bold text-slate-700 leading-tight" title="${trilha.subtitulo}">${trilha.subtitulo}</span>
+                                        <span class="text-[11px] font-extrabold text-[#0046ad] bg-blue-50 px-2 py-0.5 rounded-lg shrink-0 border border-blue-100">${totalGroup.toLocaleString('pt-BR')} ${trilha.grupo === 'Médicos' ? 'médicos únicos' : 'colab.'}</span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px]">
+                                        <span class="font-extrabold text-[#00388a]">
+                                            <i class="fa-solid fa-route text-[#f2511b] mr-1"></i>Adesão da Trilha: <span class="text-emerald-700">${trilhaSt.adesaoStr}</span>
+                                            <span class="font-normal text-slate-500">(${trilhaSt.doneReqSum.toLocaleString('pt-BR')}/${trilhaSt.totalReqSum.toLocaleString('pt-BR')} cursos)</span>
+                                        </span>
+                                        <div class="flex items-center gap-1.5 text-[10px] font-bold">
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">100%: ${trilhaSt.full100}</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Parcial: ${trilhaSt.partialCount}</span>
+                                            <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800">0%: ${trilhaSt.zeroCount}</span>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="space-y-1.5">
                                     ${pillsHTML}
@@ -2393,7 +2581,7 @@
             }
         }
 
-        function renderCharts(groupsList, groupStats, courseStats, ufStats) {
+        function renderCharts(groupsList, groupStats, courseStats, ufStats, isCourseMode = false) {
             const preByGroup = groupsList.map(g => {
                 const arr = groupStats[g].pre;
                 return arr.length ? +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : 0;
@@ -2442,8 +2630,20 @@
             });
 
             const states = Object.keys(ufStats).filter(Boolean).sort();
-            const trainedByUf = states.map(st => ufStats[st].trained);
+            const fullByUf = states.map(st => ufStats[st].full);
+            const partialByUf = states.map(st => ufStats[st].partial);
             const pendingByUf = states.map(st => ufStats[st].pending);
+
+            const ufDatasets = isCourseMode
+                ? [
+                    { label: 'Concluído no Curso', data: fullByUf, backgroundColor: '#10b981', borderRadius: 4 },
+                    { label: 'Pendente no Curso', data: pendingByUf, backgroundColor: '#f2511b', borderRadius: 4 }
+                  ]
+                : [
+                    { label: 'Trilha 100% Concluída', data: fullByUf, backgroundColor: '#10b981', borderRadius: 4 },
+                    { label: 'Trilha Parcial (Em Andamento)', data: partialByUf, backgroundColor: '#f59e0b', borderRadius: 4 },
+                    { label: 'Não Iniciou (0%)', data: pendingByUf, backgroundColor: '#f2511b', borderRadius: 4 }
+                  ];
 
             const ctxState = document.getElementById('chartState').getContext('2d');
             if (chartStateInstance) chartStateInstance.destroy();
@@ -2451,10 +2651,7 @@
                 type: 'bar',
                 data: {
                     labels: states,
-                    datasets: [
-                        { label: 'Concluído / Participou', data: trainedByUf, backgroundColor: '#10b981', borderRadius: 4 },
-                        { label: 'Não Participou (Pendente)', data: pendingByUf, backgroundColor: '#f2511b', borderRadius: 4 }
-                    ]
+                    datasets: ufDatasets
                 },
                 options: {
                     responsive: true,
@@ -2465,19 +2662,84 @@
             });
         }
 
+        const COURSE_SHORT_LABELS = {
+            0: 'Metas Int.',
+            1: 'Acolh. Risco',
+            2: 'Dir. e Dev.',
+            3: 'Acolh. Inic.',
+            4: 'Prim. Soc.',
+            5: 'Resíduos',
+            6: 'Ev. Adversos',
+            7: 'ASG Mód. 01',
+            8: 'ASG Mód. 02',
+            9: 'ASG Mód. 03',
+            10: 'ASG Mód. 04',
+            11: 'ASG Mód. 05',
+            12: 'Onboarding',
+            13: 'Lav. Mãos',
+            14: 'Ciclo PDCA'
+        };
+
+        function getShortCourseLabel(label, courseIdx) {
+            if (courseIdx !== null && courseIdx !== undefined && COURSE_SHORT_LABELS[courseIdx]) {
+                return COURSE_SHORT_LABELS[courseIdx];
+            }
+            const mapNull = {
+                'Fluxo de Pequenas Cirurgias - PQA': 'PQA (Prev.)',
+                'Liberação de Consultas - Biometrias': 'Biom. (Prev.)',
+                'Abertura e Fluxo de Agendas': 'Agendas (Prev.)',
+                'Fluxo de Cancelamento e Desefetivação': 'Cancel. (Prev.)',
+                'Ética Médica': 'Ética (Prev.)',
+                'Núcleo de segurança do paciente': 'NSP (Prev.)',
+                'Intercorrências e Dúvidas Pontuais': 'Interc. (Prev.)',
+                'TREINAMENTO ASG - MÓDULO 06': 'ASG Mód. 06'
+            };
+            return mapNull[label] || (label.length > 14 ? label.slice(0, 13) + '…' : label);
+        }
+
+        function getMatrixColumnsForCurrentFilter() {
+            const groupVal = document.getElementById('filter-group')?.value || '';
+            if (groupVal) {
+                const trilha = getTrilhaByGroup(groupVal);
+                if (trilha) {
+                    return trilha.cursos.map(c => ({
+                        label: c.label,
+                        shortLabel: getShortCourseLabel(c.label, c.courseIdx),
+                        courseIdx: c.courseIdx
+                    }));
+                }
+            }
+            // Sem grupo específico: exibe os 15 cursos ativos + ASG Mód. 06 em ordem organizada
+            const orderedActive = [12, 3, 4, 6, 2, 5, 13, 0, 1, 14, 7, 8, 9, 10, 11];
+            const cols = orderedActive.map(idx => ({
+                label: COURSE_NAMES[idx],
+                shortLabel: COURSE_SHORT_LABELS[idx] || COURSE_NAMES[idx],
+                courseIdx: idx
+            }));
+            cols.push({ label: 'TREINAMENTO ASG - MÓDULO 06', shortLabel: 'ASG Mód. 06', courseIdx: null });
+            return cols;
+        }
+
+        function isCourseRequiredForGroup(grupo, col) {
+            const trilha = getTrilhaByGroup(grupo);
+            if (!trilha) return false;
+            return trilha.cursos.some(c =>
+                (col.courseIdx !== null && c.courseIdx === col.courseIdx) ||
+                (col.courseIdx === null && c.courseIdx === null && c.label === col.label)
+            );
+        }
+
         function exportFilteredBaseToExcel() {
-            if (!lastFilteredTableRows || lastFilteredTableRows.length === 0) {
+            if ((!lastFilteredTrilhaRows || lastFilteredTrilhaRows.length === 0) && (!lastFilteredTableRows || lastFilteredTableRows.length === 0)) {
                 alert('Nenhum registro filtrado para exportar.');
                 return;
             }
-            const exportRows = lastFilteredTableRows.map(item => {
-                const isNoTest = !!item.noTest;
-                const hasBoth = !isNoTest && item.pre !== null && item.pos !== null;
-                const delta = hasBoth ? Number((item.pos - item.pre).toFixed(1)) : '';
-                const subBadge = isNoTest
-                    ? (item.status === 'Concluído' ? 'Módulo Concluído' : 'Pendente')
-                    : (hasBoth ? 'Ambos' : (item.pre !== null ? 'Só Pré' : (item.pos !== null ? 'Só Pós' : 'Pendente')));
-                return {
+            const wb = XLSX.utils.book_new();
+            const matrixCols = getMatrixColumnsForCurrentFilter();
+
+            // Aba 1: Matriz (Cursos em Colunas)
+            const matrizExport = (lastFilteredTrilhaRows || []).map(item => {
+                const row = {
                     'COLABORADOR': item.nome,
                     'SETOR': item.setor,
                     'GRUPO': item.grupo,
@@ -2486,32 +2748,272 @@
                     'GERENTE / REGIONAL': item.gestor2,
                     'UF': item.uf,
                     'UNIDADE / FILIAL': item.filial,
-                    'CURSO': item.curso,
-                    'STATUS': item.status,
-                    'DETALHE STATUS': subBadge,
-                    'NOTA PRÉ-TESTE': isNoTest ? 'Sem Prova' : (item.pre !== null ? item.pre : ''),
-                    'NOTA PÓS-TESTE': isNoTest ? 'Sem Prova' : (item.pos !== null ? item.pos : ''),
-                    'EVOLUÇÃO (DELTA)': isNoTest ? 'N/A' : delta
+                    'PROGRES. TRILHA': `${item.doneReq}/${item.totalReq} (${formatPctPt(item.pct)})`,
+                    'STATUS TRILHA': item.statusTrilha === 'Concluído' ? 'Trilha 100%' : (item.statusTrilha === 'Parcial' ? 'Em Andamento' : 'Não Iniciou')
                 };
+                matrixCols.forEach(col => {
+                    const req = isCourseRequiredForGroup(item.grupo, col);
+                    if (!req) {
+                        row[col.shortLabel] = '-';
+                    } else if (col.courseIdx === null) {
+                        row[col.shortLabel] = 'Previsto';
+                    } else {
+                        const [p1, p2] = (item.courses && item.courses[col.courseIdx]) || [null, null];
+                        row[col.shortLabel] = (p1 !== null || p2 !== null) ? 'Concluído' : 'Pendente';
+                    }
+                });
+                return row;
             });
+            const wsMat = XLSX.utils.json_to_sheet(matrizExport);
+            wsMat['!cols'] = [
+                { wch: 32 }, { wch: 16 }, { wch: 12 }, { wch: 24 },
+                { wch: 26 }, { wch: 26 }, { wch: 6 }, { wch: 28 }, { wch: 16 }, { wch: 14 },
+                ...matrixCols.map(() => ({ wch: 13 }))
+            ];
+            XLSX.utils.book_append_sheet(wb, wsMat, 'Matriz_Cursos_Colunas');
 
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.json_to_sheet(exportRows);
-            ws['!cols'] = [
+            // Aba 2: Resumo por Colaborador (Lista Faltantes)
+            const trilhaExport = (lastFilteredTrilhaRows || []).map(item => ({
+                'COLABORADOR': item.nome,
+                'SETOR': item.setor,
+                'GRUPO': item.grupo,
+                'CARGO': item.cargo,
+                'GESTOR IMEDIATO': item.gerente,
+                'GERENTE / REGIONAL': item.gestor2,
+                'UF': item.uf,
+                'UNIDADE / FILIAL': item.filial,
+                'CURSOS FEITOS': item.doneReq,
+                'TOTAL OBRIGATÓRIOS': item.totalReq,
+                'ADESÃO TRILHA (%)': formatPctPt(item.pct),
+                'STATUS TRILHA': item.statusTrilha === 'Concluído' ? 'Trilha 100%' : (item.statusTrilha === 'Parcial' ? 'Em Andamento' : 'Não Iniciou'),
+                'CURSOS CONCLUÍDOS': item.doneCourses.length ? item.doneCourses.join(' | ') : 'Nenhum',
+                'CURSOS OBRIGATÓRIOS FALTANTES': item.missingCourses.length ? item.missingCourses.join(' | ') : 'Nenhum (100%)'
+            }));
+            const ws1 = XLSX.utils.json_to_sheet(trilhaExport);
+            ws1['!cols'] = [
                 { wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 26 },
                 { wch: 28 }, { wch: 28 }, { wch: 6 }, { wch: 32 },
-                { wch: 30 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
+                { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 45 }, { wch: 55 }
             ];
-            XLSX.utils.book_append_sheet(wb, ws, 'Base_Filtrada');
+            XLSX.utils.book_append_sheet(wb, ws1, 'Resumo_Trilha_Pendencias');
+
+            // Aba 3: Detalhado por Curso (Notas Pré/Pós/Delta)
+            if (lastFilteredTableRows && lastFilteredTableRows.length > 0) {
+                const exportRows = lastFilteredTableRows.map(item => {
+                    const isNoTest = !!item.noTest;
+                    const hasBoth = !isNoTest && item.pre !== null && item.pos !== null;
+                    const delta = hasBoth ? Number((item.pos - item.pre).toFixed(1)) : '';
+                    const subBadge = isNoTest
+                        ? (item.status === 'Concluído' ? 'Módulo Concluído' : 'Pendente')
+                        : (hasBoth ? 'Ambos' : (item.pre !== null ? 'Só Pré' : (item.pos !== null ? 'Só Pós' : 'Pendente')));
+                    return {
+                        'COLABORADOR': item.nome,
+                        'SETOR': item.setor,
+                        'GRUPO': item.grupo,
+                        'CARGO': item.cargo,
+                        'GESTOR IMEDIATO': item.gerente,
+                        'GERENTE / REGIONAL': item.gestor2,
+                        'UF': item.uf,
+                        'UNIDADE / FILIAL': item.filial,
+                        'CURSO': item.curso,
+                        'STATUS': item.status,
+                        'DETALHE STATUS': subBadge,
+                        'NOTA PRÉ-TESTE': isNoTest ? 'Sem Prova' : (item.pre !== null ? item.pre : ''),
+                        'NOTA PÓS-TESTE': isNoTest ? 'Sem Prova' : (item.pos !== null ? item.pos : ''),
+                        'EVOLUÇÃO (DELTA)': isNoTest ? 'N/A' : delta
+                    };
+                });
+                const ws2 = XLSX.utils.json_to_sheet(exportRows);
+                ws2['!cols'] = [
+                    { wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 26 },
+                    { wch: 28 }, { wch: 28 }, { wch: 6 }, { wch: 32 },
+                    { wch: 30 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
+                ];
+                XLSX.utils.book_append_sheet(wb, ws2, 'Detalhado_Por_Curso');
+            }
 
             const ufTag = document.getElementById('filter-state')?.value || 'TodasUFs';
             const grpTag = document.getElementById('filter-group')?.value || 'TodosGrupos';
-            const safeName = `BI_Base_Filtrada_${ufTag}_${grpTag}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-            XLSX.writeFile(wb, `${safeName}.xlsx`);
+            const hoje = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `BI_QualiTotal_Matriz_${grpTag}_${ufTag}_${hoje}.xlsx`.replace(/\s+/g, '_'));
+        }
+
+        function renderCurrentTableView() {
+            if (tableViewMode === 'matriz') {
+                renderCourseMatrixRows(lastFilteredTrilhaRows);
+            } else if (tableViewMode === 'trilha') {
+                renderTrilhaSummaryRows(lastFilteredTrilhaRows);
+            } else {
+                renderTableRows(lastFilteredTableRows);
+            }
+        }
+
+        function renderCourseMatrixRows(rows) {
+            const cols = getMatrixColumnsForCurrentFilter();
+            const thead = document.getElementById('table-head');
+            if (thead) {
+                const courseHeaders = cols.map(c =>
+                    `<th class="py-2.5 px-1.5 text-center text-[10px] font-extrabold text-[#0046ad] leading-tight min-w-[68px] max-w-[82px] border-l border-slate-200/70" title="${c.label}">${c.shortLabel}</th>`
+                ).join('');
+                thead.innerHTML = `
+                    <tr class="bg-slate-100 text-[#0046ad] uppercase text-[10px] font-bold tracking-wide border-b border-slate-300 shadow-sm">
+                        <th class="py-2.5 px-3 sticky left-0 z-30 bg-slate-100 min-w-[190px] border-r border-slate-200">Colaborador / Cargo</th>
+                        <th class="py-2.5 px-2.5 min-w-[165px]">Grupo / Unidade</th>
+                        <th class="py-2.5 px-2 text-center min-w-[105px]">Trilha</th>
+                        ${courseHeaders}
+                    </tr>
+                `;
+            }
+
+            document.getElementById('table-count').innerText = rows.length.toLocaleString('pt-BR');
+            const tbody = document.getElementById('table-body');
+            const limit = 200;
+
+            tbody.innerHTML = rows.slice(0, limit).map(item => {
+                const barCls = item.pct >= 100 ? 'bg-emerald-500' : (item.pct > 0 ? 'bg-amber-500' : 'bg-orange-400');
+                const statusDot = item.statusTrilha === 'Concluído'
+                    ? 'text-emerald-700'
+                    : (item.statusTrilha === 'Parcial' ? 'text-amber-700' : 'text-[#f2511b]');
+
+                const cellsHtml = cols.map(col => {
+                    const req = isCourseRequiredForGroup(item.grupo, col);
+                    if (!req) {
+                        return `<td class="py-2 px-1 text-center border-l border-slate-100 text-slate-300 select-none" title="${col.label}: Não faz parte da trilha de ${item.grupo}">—</td>`;
+                    }
+                    if (col.courseIdx === null) {
+                        return `<td class="py-2 px-1 text-center border-l border-slate-100" title="${col.label} — Módulo previsto na trilha (aguardando aplicação)"><span class="w-5 h-5 rounded-full bg-slate-100 text-slate-400 inline-flex items-center justify-center text-[10px]"><i class="fa-regular fa-clock"></i></span></td>`;
+                    }
+                    const [p1, p2] = (item.courses && item.courses[col.courseIdx]) || [null, null];
+                    const done = (p1 !== null || p2 !== null);
+                    if (done) {
+                        const isNoTest = NO_TEST_COURSE_INDICES.includes(col.courseIdx);
+                        const scoreTxt = isNoTest
+                            ? 'Presença / Concluído'
+                            : `Pré: ${p1 !== null ? p1.toFixed(1).replace('.', ',') : '-'} | Pós: ${p2 !== null ? p2.toFixed(1).replace('.', ',') : '-'}`;
+                        return `<td class="py-2 px-1 text-center border-l border-slate-100" title="${col.label} — Concluído (${scoreTxt})"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-[10px] font-bold"><i class="fa-solid fa-check"></i></span></td>`;
+                    }
+                    return `<td class="py-2 px-1 text-center border-l border-slate-100" title="${col.label} — Pendente (obrigatório para ${item.grupo})"><span class="w-5 h-5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center text-[10px]"><i class="fa-solid fa-xmark"></i></span></td>`;
+                }).join('');
+
+                return `
+                    <tr class="hover:bg-blue-50/70 transition bg-white/85">
+                        <td class="py-2 px-3 sticky left-0 z-10 bg-white/95 border-r border-slate-200/80">
+                            <div class="font-bold text-slate-900 text-xs leading-tight">${item.nome}</div>
+                            <div class="text-[10px] text-slate-500 truncate max-w-[180px]" title="${item.cargo} • ${item.setor}">${item.cargo}</div>
+                        </td>
+                        <td class="py-2 px-2.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 bg-blue-50 text-[#0046ad] rounded text-[10px] font-bold shrink-0">${item.grupo}</span>
+                                <span class="text-[11px] font-bold text-slate-700">${item.uf}</span>
+                                <span class="text-[10px] text-slate-500 truncate max-w-[120px]" title="${item.filial}">${item.filial}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate max-w-[180px]" title="${item.gerente} (${item.gestor2})">${item.gerente}</div>
+                        </td>
+                        <td class="py-2 px-2 text-center">
+                            <div class="text-[11px] font-extrabold ${statusDot} leading-none">${item.doneReq}/${item.totalReq} <span class="font-semibold">(${formatPctPt(item.pct)})</span></div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                                <div class="${barCls} h-full rounded-full" style="width: ${item.pct}%"></div>
+                            </div>
+                        </td>
+                        ${cellsHtml}
+                    </tr>
+                `;
+            }).join('');
+
+            const totalColspan = 3 + cols.length;
+            if (rows.length > limit) {
+                tbody.innerHTML += `<tr><td colspan="${totalColspan}" class="py-3 text-center text-xs text-slate-600 bg-slate-50/95 font-semibold">Mostrando os primeiros ${limit} de ${rows.length.toLocaleString('pt-BR')} colaboradores filtrados. Use os filtros acima ou clique em <strong>Exportar Excel</strong> para baixar a matriz completa.</td></tr>`;
+            } else if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${totalColspan}" class="py-8 text-center text-slate-500 font-medium">Nenhum colaborador encontrado para os filtros aplicados.</td></tr>`;
+            }
+        }
+
+        function renderTrilhaSummaryRows(rows) {
+            const thead = document.getElementById('table-head');
+            if (thead) {
+                thead.innerHTML = `
+                    <tr class="bg-slate-100 text-[#0046ad] uppercase text-[11px] font-bold tracking-wider border-b border-slate-300">
+                        <th class="py-2.5 px-3 min-w-[200px]">Colaborador / Cargo</th>
+                        <th class="py-2.5 px-3 min-w-[180px]">Grupo / Unidade / Gestor</th>
+                        <th class="py-2.5 px-3 text-center min-w-[125px]">Progresso Trilha</th>
+                        <th class="py-2.5 px-3 min-w-[420px]">Cursos Obrigatórios Faltantes</th>
+                    </tr>
+                `;
+            }
+            document.getElementById('table-count').innerText = rows.length.toLocaleString('pt-BR');
+            const tbody = document.getElementById('table-body');
+            const limit = 200;
+
+            tbody.innerHTML = rows.slice(0, limit).map(item => {
+                const badgeCls = item.statusTrilha === 'Concluído'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (item.statusTrilha === 'Parcial' ? 'bg-amber-100 text-amber-800' : 'bg-orange-100 text-[#f2511b]');
+                const badgeLabel = item.statusTrilha === 'Concluído'
+                    ? '100%'
+                    : (item.statusTrilha === 'Parcial' ? 'Parcial' : '0%');
+                const barCls = item.pct >= 100 ? 'bg-emerald-500' : (item.pct > 0 ? 'bg-amber-500' : 'bg-orange-400');
+
+                const missingHtml = item.missingCourses.length === 0
+                    ? '<span class="text-emerald-700 font-bold text-xs"><i class="fa-solid fa-check-double mr-1"></i>Todos concluídos!</span>'
+                    : `<div class="flex flex-wrap gap-1">${item.missingCourses.map(mc => {
+                        const isFut = mc.includes('(previsto)');
+                        return `<span class="whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold ${isFut ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${mc}</span>`;
+                    }).join('')}</div>`;
+
+                return `
+                    <tr class="hover:bg-blue-50/70 transition bg-white/85">
+                        <td class="py-2 px-3">
+                            <div class="font-bold text-slate-900 text-xs">${item.nome}</div>
+                            <div class="text-[10px] text-slate-500">${item.cargo} • ${item.setor}</div>
+                        </td>
+                        <td class="py-2 px-3">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 bg-blue-50 text-[#0046ad] rounded text-[10px] font-bold">${item.grupo}</span>
+                                <span class="text-[11px] font-bold text-slate-700">${item.uf}</span>
+                                <span class="text-[10px] text-slate-500 truncate max-w-[140px]" title="${item.filial}">${item.filial}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate max-w-[200px]">${item.gerente} • ${item.gestor2}</div>
+                        </td>
+                        <td class="py-2 px-3 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <span class="text-xs font-extrabold text-[#00388a]">${item.doneReq}/${item.totalReq} (${formatPctPt(item.pct)})</span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${badgeLabel}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                                <div class="${barCls} h-full rounded-full" style="width: ${item.pct}%"></div>
+                            </div>
+                        </td>
+                        <td class="py-2 px-3">${missingHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (rows.length > limit) {
+                tbody.innerHTML += `<tr><td colspan="4" class="py-3 text-center text-xs text-slate-600 bg-slate-50/90 font-semibold">Mostrando os primeiros ${limit} de ${rows.length.toLocaleString('pt-BR')} colaboradores filtrados. Utilize os filtros ou clique em <strong>Exportar Excel</strong> para baixar a lista completa.</td></tr>`;
+            } else if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500 font-medium">Nenhum colaborador encontrado para os filtros aplicados.</td></tr>`;
+            }
         }
 
         function renderTableRows(rows) {
-            lastFilteredTableRows = rows;
+            const thead = document.getElementById('table-head');
+            if (thead) {
+                thead.innerHTML = `
+                    <tr class="bg-slate-100/95 text-[#0046ad] uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+                        <th class="py-3 px-3">Colaborador</th>
+                        <th class="py-3 px-3">Setor</th>
+                        <th class="py-3 px-3">Grupo</th>
+                        <th class="py-3 px-3">Cargo</th>
+                        <th class="py-3 px-3">Gestor / Regional</th>
+                        <th class="py-3 px-3">UF / Filial</th>
+                        <th class="py-3 px-3">Curso</th>
+                        <th class="py-3 px-3 text-center">Status</th>
+                        <th class="py-3 px-3 text-center">Pré</th>
+                        <th class="py-3 px-3 text-center">Pós</th>
+                        <th class="py-3 px-3 text-center">Delta</th>
+                    </tr>
+                `;
+            }
             document.getElementById('table-count').innerText = rows.length.toLocaleString('pt-BR');
             const tbody = document.getElementById('table-body');
             const limit = 200;
@@ -2534,16 +3036,20 @@
                         <td class="py-2.5 px-3 text-xs font-bold text-slate-700">${item.uf} <span class="font-normal text-slate-500">(${item.filial})</span></td>
                         <td class="py-2.5 px-3 text-xs font-medium text-slate-800">${item.curso}</td>
                         <td class="py-2.5 px-3 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${item.status === 'Concluído' ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-[#f2511b]'}">
-                                ${item.status} (${subBadge})
-                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${item.status === 'Concluído' ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-[#f2511b]'}">${subBadge}</span>
                         </td>
-                        <td class="py-2.5 px-3 text-center font-mono">${isNoTest ? '<span class="text-[10px] text-slate-400">Sem Prova</span>' : (item.pre !== null ? item.pre.toFixed(1) : '-')}</td>
-                        <td class="py-2.5 px-3 text-center font-mono font-bold text-[#0046ad]">${isNoTest ? '<span class="text-[10px] text-slate-400">Sem Prova</span>' : (item.pos !== null ? item.pos.toFixed(1) : '-')}</td>
-                        <td class="py-2.5 px-3 text-center font-mono ${deltaClass}">${deltaStr}</td>
+                        <td class="py-2.5 px-3 text-center font-medium text-slate-600">${isNoTest ? 'Sem Prova' : (item.pre !== null ? item.pre.toFixed(1).replace('.', ',') : '-')}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-900">${isNoTest ? 'Sem Prova' : (item.pos !== null ? item.pos.toFixed(1).replace('.', ',') : '-')}</td>
+                        <td class="py-2.5 px-3 text-center ${deltaClass}">${deltaStr}</td>
                     </tr>
                 `;
-            }).join('') + (rows.length > limit ? `<tr><td colspan="11" class="py-3 text-center text-xs text-slate-500 font-medium">Exibindo os primeiros ${limit} registros de ${rows.length.toLocaleString('pt-BR')}. Utilize os filtros ou a busca para refinar.</td></tr>` : '');
+            }).join('');
+
+            if (rows.length > limit) {
+                tbody.innerHTML += `<tr><td colspan="11" class="py-3 text-center text-xs text-slate-600 bg-slate-50/90 font-semibold">Mostrando os primeiros ${limit} de ${rows.length.toLocaleString('pt-BR')} registros filtrados. Utilize os filtros ou clique em Exportar Excel para baixar tudo.</td></tr>`;
+            } else if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500 font-medium">Nenhum registro encontrado para os filtros aplicados.</td></tr>`;
+            }
         }
 
         function setupDragAndDrop() {
