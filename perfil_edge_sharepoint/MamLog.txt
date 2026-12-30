@@ -1,0 +1,27 @@
+[2026-12-30T11:15:58.318Z] [INFO] ========================================================================================================================
+[2026-12-30T11:15:58.319Z] [INFO] Initializing MAM Client.
+App: com.microsoft.edge 159.0.4402.78
+SDK: 2.4.33.6
+OS: windows 10.0.19045.6456
+DeviceType: Desktop
+Manufacturer: Dell Inc.
+Model: Latitude 3420
+Telemetry: yes
+Managed device support: enabled
+[2026-12-30T11:15:58.326Z] [INFO] Telemetry session d65bc6c4-10ea-44ac-ad1d-87996e131ebb.
+[2026-12-30T11:15:58.334Z] [INFO] ECS client initialized.
+[2026-12-30T11:15:58.334Z] [INFO] Initializing cache (v1).
+[2026-12-30T11:15:58.336Z] [INFO] Flight configuration defaults:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":0,"value":false},"DesktopMAM_Canary":{"source":0,"value":0},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-30T11:15:58.336Z] [INFO] Registered Flight Client FlightClientId:6a1b553f-06f8-43f5-8e14-2f7a7e4c3a01 with new flight key 633f98d9-a4ed-43ba-b8cf-a8a81cf34833.
+[2026-12-30T11:15:58.338Z] [INFO] Started ECS service request processing.
+[2026-12-30T11:15:58.338Z] [INFO] Fetching flight data for flight key 633f98d9-a4ed-43ba-b8cf-a8a81cf34833...
+[2026-12-30T11:15:59.855Z] [INFO] Flight data fetch for flight key 633f98d9-a4ed-43ba-b8cf-a8a81cf34833 succeeded. (EcsCorrelationId:Ref A: 52384FD73A734492B680C16F96D38A41 Ref B: GRU30EDGE0918 Ref C: 2026-12-30T11:15:59Z)
+[2026-12-30T11:15:59.855Z] [INFO] Scheduling next ECS request for flight key 633f98d9-a4ed-43ba-b8cf-a8a81cf34833 at 2026-12-30T12:15:59.855Z.
+[2026-12-30T11:15:59.855Z] [INFO] Application flight configuration updated:
+{"924da161-897f-4061-ad83-eca72d58a16e_0":{"source":1,"value":true},"DesktopMAM_Canary":{"source":1,"value":1},"f9fec151-8ff5-437c-a028-0e92e9878d8d_0":{"source":0,"value":false},"f9fec151-8ff5-437c-a028-0e92e9878d8d_1":{"source":0,"value":false}}
+[2026-12-30T11:16:21.777Z] [INFO] Shutting down.
+[2026-12-30T11:16:21.777Z] [INFO] Stopping ECS service request processing and discarding any remaining scheduled requests...
+[2026-12-30T11:16:21.777Z] [INFO] Stopped ECS service request processing.
+[2026-12-30T11:16:21.778Z] [INFO] Stopping the task scheduler and canceling any outstanding work items...
+[2026-12-30T11:16:21.778Z] [INFO] Task scheduler has stopped, and all work has been canceled.
